@@ -19,6 +19,25 @@ beats cleverness. Full walkthrough in `docs/ARCHITECTURE.md`; user-facing quicks
 | shardex instance | `ShardexDemo.Shards`, strategy `Cached(OrgDirectory)` |
 | Tenant routing | subdomain (`acme.lvh.me` → slug `acme`); base host `:base_host` config |
 
+## Getting started (Docker Compose)
+
+Postgres is the only thing that runs in Docker; the Phoenix app runs on the host with `mix`. One container
+(`shardex_demo_db`, `postgres:17`) hosts every database: the catalog and both shards, for dev and test.
+
+```bash
+docker compose up -d                 # 1. start Postgres; first boot runs docker/initdb/*.sql to create the databases
+docker compose ps                    #    wait until the db service is "healthy"
+mix setup                            # 2. deps, migrate catalog + shards, seed, assets
+mix phx.server                       # 3. http://lvh.me:4000/admin/organizations and http://acme.lvh.me:4000
+```
+
+- `docker/initdb` only runs on an **empty** data volume. To recreate the databases from scratch:
+  `docker compose down -v && docker compose up -d`, then `mix setup`.
+- `docker compose down` stops Postgres and keeps the data; `-v` also deletes the `pgdata` volume.
+- Inspect a shard directly: `docker exec shardex_demo_db psql -U postgres -d shardex_demo_shard_1_dev`.
+- Port 5432 taken? Use the same prefix for compose and mix: `SHARDEX_DEMO_PGPORT=5433 docker compose up -d`,
+  `SHARDEX_DEMO_PGPORT=5433 mix setup`, and so on.
+
 ## Essential Commands
 
 ```bash
